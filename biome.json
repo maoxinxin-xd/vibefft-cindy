@@ -1,0 +1,17 @@
+{
+  "css": { "parser": { "tailwindDirectives": true } },
+  "files": { "includes": ["src/**", "scripts/**", "vite.config.ts"] },
+  "overrides": [{
+    "includes": ["src/webview/**", "src/contract/**"],
+    "linter": { "rules": { "style": {
+      "noRestrictedImports": {
+        "level": "error",
+        "options": {
+          "patterns": [
+            { "group": ["node:*", "bun", "**/host/**"], "message": "Use the runtime-neutral contract." }
+          ]
+        }
+      }
+    } } }
+  }]
+}

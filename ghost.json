@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 3,
+  "minCindyVersion": "0.1.172",
+  "id": "vibefft",
+  "name": "VibeFFT",
+  "description": "Edit local audio spectrograms with Mivo Nano 3 and export WAV.",
+  "version": "0.8.3",
+  "entry": "main.js",
+  "panel": {
+    "title": "VibeFFT",
+    "html": "panel/index.html",
+    "position": "right"
+  },
+  "locales": {
+    "en": "locales/en.json",
+    "zh-CN": "locales/zh-CN.json"
+  },
+  "node": {
+    "entry": "node/worker.cjs",
+    "protocol": "json-rpc-stdio",
+    "lifecycle": "resident"
+  },
+  "library": true,
+  "cindy": {
+    "text": [
+      "oneshot"
+    ]
+  }
+}

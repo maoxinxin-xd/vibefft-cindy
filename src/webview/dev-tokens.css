@@ -1,0 +1,61 @@
+/*
+ * Browser preview only (never bundled into the plugin): a copy of the
+ * default Cindy Light/Dark values for the tokens Cindy injects into panels.
+ * Inside Cindy the host injects the live theme instead.
+ */
+:root {
+	color-scheme: light;
+	--panel-bg: #f2f2ed;
+	--surface: #f2f2ed;
+	--surface-elevated: #ffffff;
+	--surface-chip: #e5e5e5;
+	--border-default: #d7d7d4;
+	--text-primary: #262626;
+	--text-secondary: #737373;
+	--text-tertiary: #a3a3a3;
+	--text-placeholder: #c4c4c4;
+	--accent-soft: #262626;
+	--accent-cta-bg: #262626;
+	--accent-pure-cta-fg: #ffffff;
+	--error-bg: #fef2f2;
+	--error-border: rgba(220, 38, 38, 0.4);
+	--error-fg: #dc2626;
+	--status-success: #177c3c;
+	--focus-ring: #417cdd;
+	--focus-ring-soft: rgba(65, 124, 221, 0.5);
+	--msg-scrollbar: var(--border-default);
+	--msg-scrollbar-hover: #b0b0ae;
+	--motion-fast: 0.15s;
+	--motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--slider-track: var(--border-default);
+	--slider-fill: var(--text-primary);
+	--slider-thumb: var(--surface-elevated);
+	--slider-thumb-shadow:
+		0 1px 3px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--panel-bg: #181818;
+		--surface: #181818;
+		--surface-elevated: #2c2c2a;
+		--surface-chip: #3c3c3a;
+		--border-default: #3c3c3a;
+		--text-primary: #d4d4d4;
+		--text-secondary: #a3a3a3;
+		--text-tertiary: #737373;
+		--text-placeholder: #525252;
+		--accent-soft: #ffffff;
+		--accent-cta-bg: #ffffff;
+		--accent-pure-cta-fg: #000000;
+		--error-bg: #3a2222;
+		--error-border: #7f1d1d;
+		--error-fg: #f87171;
+		--status-success: #2aae5b;
+		--msg-scrollbar-hover: #555553;
+		--slider-thumb: var(--text-primary);
+		--slider-thumb-shadow:
+			0 1px 3px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.16);
+	}
+}

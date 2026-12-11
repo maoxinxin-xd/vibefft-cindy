@@ -1,0 +1,829 @@
+@import "tailwindcss";
+
+/*
+ * Every color comes from the tokens Cindy injects into plugin panels
+ * (dev-tokens.css mirrors them for the browser preview only). No literal
+ * colors here: tints are color-mix() of those tokens with `transparent`.
+ */
+@theme inline {
+	--color-background: var(--panel-bg, var(--surface));
+	--color-foreground: var(--text-primary);
+	--color-muted: var(--text-secondary);
+	--color-subtle: var(--text-tertiary);
+	--color-card: var(--surface-elevated);
+	--color-chip: var(--surface-chip);
+	--color-border: var(--border-default);
+	--color-primary: var(--accent-cta-bg);
+	--color-primary-foreground: var(--accent-pure-cta-fg);
+	--color-danger: var(--error-fg);
+	--color-success: var(--status-success);
+}
+
+:root {
+	--ease-out: var(--motion-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+	--fast: var(--motion-fast, 0.15s);
+	--tint: color-mix(in srgb, var(--text-primary) 6%, transparent);
+	--tint-strong: color-mix(in srgb, var(--text-primary) 12%, transparent);
+	--shadow-soft:
+		0 1px 2px color-mix(in srgb, var(--text-primary) 8%, transparent),
+		0 8px 28px color-mix(in srgb, var(--text-primary) 10%, transparent);
+	--hairline: 0 0 0 0.5px var(--border-default);
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+body {
+	margin: 0;
+	min-width: 0;
+	overflow: hidden;
+	background: var(--color-background);
+	color: var(--color-foreground);
+	-webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+	outline: 2px solid var(--focus-ring, var(--color-primary));
+	outline-offset: 2px;
+}
+
+/* ───────── Layout ───────── */
+.studio {
+	height: 100dvh;
+	overflow-y: auto;
+	overflow-x: hidden;
+	display: grid;
+	grid-template-rows: auto minmax(150px, 1fr) auto auto;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	padding: 12px 14px 14px;
+	max-width: 1080px;
+	margin: 0 auto;
+	scrollbar-width: thin;
+	scrollbar-color: var(--msg-scrollbar) transparent;
+}
+
+/* ───────── Top bar: versions + Mivo ───────── */
+.studio-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 34px;
+	min-width: 0;
+}
+.clip-strip {
+	position: relative;
+	display: flex;
+	flex: 0 1 auto;
+	gap: 2px;
+	min-width: 0;
+	overflow-x: auto;
+	padding: 3px;
+	border-radius: 11px;
+	background: var(--tint);
+	scrollbar-width: none;
+}
+.clip-strip::-webkit-scrollbar {
+	display: none;
+}
+.clip-tab {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 12px;
+	border-radius: 8px;
+	color: var(--color-muted);
+	font-size: 12.5px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: color var(--fast) var(--ease-out);
+}
+.clip-tab:hover:enabled,
+.clip-tab[aria-pressed="true"] {
+	color: var(--color-foreground);
+}
+.clip-tab:disabled {
+	cursor: default;
+}
+.clip-tab:disabled:not([aria-pressed="true"]) {
+	opacity: 0.45;
+}
+.clip-tab > span {
+	position: relative;
+	z-index: 1;
+}
+.clip-pill,
+.segmented-pill {
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	background: var(--color-card);
+	box-shadow:
+		0 1px 2px color-mix(in srgb, var(--text-primary) 10%, transparent),
+		var(--hairline);
+}
+
+.mivo-chip {
+	flex: none;
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 30px;
+	padding: 0 11px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-muted);
+	background: var(--color-card);
+	box-shadow: var(--hairline);
+	white-space: nowrap;
+	text-decoration: none;
+	transition:
+		color var(--fast) var(--ease-out),
+		transform var(--fast) var(--ease-out);
+}
+a.mivo-chip {
+	color: var(--color-foreground);
+}
+a.mivo-chip:hover {
+	transform: translateY(-1px);
+}
+a.mivo-chip:active {
+	transform: scale(0.97);
+}
+.mivo-dot {
+	position: relative;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--color-subtle);
+}
+.mivo-chip[data-state="online"] .mivo-dot {
+	background: var(--color-success);
+}
+.mivo-chip[data-state="online"] .mivo-dot::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 50%;
+	border: 1.5px solid var(--color-success);
+	animation: ping 2.4s var(--ease-out) infinite;
+}
+.mivo-chip[data-state="offline"] .mivo-dot {
+	background: var(--color-primary);
+}
+
+/* ───────── Spectrogram stage ───────── */
+.stage {
+	position: relative;
+	isolation: isolate;
+	min-height: 150px;
+	overflow: hidden;
+	border-radius: 14px;
+	background: var(--color-chip);
+	box-shadow: inset var(--hairline);
+	contain: layout paint;
+	container-type: size;
+}
+/* The frame hugs the spectrogram's own aspect ratio (letterboxed inside the
+   stage), so the sweep runs exactly across the image, not the empty bands. */
+.stage-frame {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: min(100cqw, 100cqh * var(--arn, 1));
+	aspect-ratio: var(--ar, 1);
+	overflow: hidden;
+	will-change: clip-path, opacity, transform;
+}
+.stage-image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: fill;
+	user-select: none;
+	-webkit-user-drag: none;
+	transition: filter 0.6s var(--ease-out);
+}
+.stage[data-busy="edit"] .stage-image {
+	filter: saturate(0.7) brightness(0.8);
+}
+
+/* Shimmer while decoding, scan beam while Nano 3 edits */
+.stage-shimmer,
+.stage-scan {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+.stage-shimmer::before,
+.stage-scan::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 40%;
+	will-change: transform;
+}
+.stage-shimmer::before {
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in srgb, var(--surface-elevated) 45%, transparent),
+		transparent
+	);
+	animation: sweep 1.3s var(--ease-out) infinite;
+}
+.stage-scan::before {
+	width: 22%;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in srgb, var(--surface-elevated) 8%, transparent) 60%,
+		color-mix(in srgb, var(--surface-elevated) 26%, transparent) 92%,
+		transparent
+	);
+	animation: sweep 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+/* Drag & drop overlay */
+.stage-drop {
+	position: absolute;
+	inset: 8px;
+	z-index: 3;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 8px;
+	border-radius: 10px;
+	border: 1.5px dashed var(--color-foreground);
+	background: color-mix(in srgb, var(--color-background) 80%, transparent);
+	backdrop-filter: blur(6px);
+	color: var(--color-foreground);
+	font-size: 13px;
+	font-weight: 500;
+	pointer-events: none;
+}
+
+/* Floating actions */
+.stage-actions {
+	position: absolute;
+	z-index: 2;
+	top: 10px;
+	right: 10px;
+	display: flex;
+	gap: 6px;
+}
+.stage-action {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+	color: var(--color-foreground);
+	background: color-mix(in srgb, var(--surface-elevated) 82%, transparent);
+	box-shadow:
+		var(--hairline),
+		0 2px 10px color-mix(in srgb, var(--text-primary) 14%, transparent);
+	backdrop-filter: blur(10px);
+	cursor: pointer;
+	transition:
+		transform var(--fast) var(--ease-out),
+		opacity var(--fast) var(--ease-out);
+}
+.stage-action:hover:not(:disabled) {
+	transform: translateY(-1px);
+}
+.stage-action:active:not(:disabled) {
+	transform: scale(0.94);
+}
+.stage-action:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+/* Playheads: driven by --ph-x / --ph-on from a rAF loop, no React renders */
+.stage-playhead,
+.wave-playhead {
+	position: absolute;
+	z-index: 1;
+	inset-block: 0;
+	left: 0;
+	width: 2px;
+	margin-left: -1px;
+	pointer-events: none;
+	opacity: var(--ph-on, 0);
+	transform: translateX(var(--ph-x, 0px));
+	transition: opacity 0.25s var(--ease-out);
+	will-change: transform;
+}
+.stage-playhead {
+	inset-block: auto;
+	top: var(--ph-top, 0px);
+	height: var(--ph-h, 100%);
+	background: var(--surface-elevated);
+	box-shadow: 0 0 10px
+		color-mix(in srgb, var(--surface-elevated) 70%, transparent);
+}
+.wave-playhead {
+	background: var(--color-foreground);
+}
+
+/* Version switch: a scan line with a fading trail rides the reveal edge.
+   Transform + opacity only, so it stays on the compositor. */
+.stage-sweep {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(
+		90deg,
+		transparent 70%,
+		color-mix(in srgb, var(--surface-elevated) 14%, transparent) 96%,
+		color-mix(in srgb, var(--surface-elevated) 85%, transparent) 99.4%,
+		var(--surface-elevated)
+	);
+	mix-blend-mode: screen;
+	will-change: transform, opacity;
+}
+/* Mirrored: the bright edge leads from the right when going back. */
+.stage-frame[data-sweep="back"] .stage-sweep {
+	scale: -1 1;
+}
+
+/* ───────── Transport: waveform (= selection + duration) + player ───────── */
+.transport {
+	container-type: inline-size;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	padding: 12px 12px 10px;
+	border-radius: 14px;
+	background: var(--color-card);
+	box-shadow: var(--hairline);
+}
+.wave-editor {
+	min-width: 0;
+	transition: opacity 0.3s var(--ease-out);
+}
+.wave-editor[data-empty] {
+	opacity: 0.45;
+}
+.wave-surface {
+	position: relative;
+	height: 64px;
+	cursor: text;
+	touch-action: none;
+	user-select: none;
+}
+.wave-editor[data-empty] .wave-surface {
+	cursor: default;
+}
+.wave-layers {
+	position: absolute;
+	inset: 6px 0;
+}
+.wave-canvas {
+	position: absolute;
+	inset: 0;
+	color: var(--color-subtle);
+	opacity: 0.7;
+}
+.wave-canvas-active {
+	color: var(--color-foreground);
+	opacity: 1;
+	clip-path: inset(0 var(--sel-right, 100%) 0 var(--sel-left, 0%));
+}
+
+/* The window: tinted body (drag to move) with two edge grips (drag to resize) */
+.wave-selection {
+	position: absolute;
+	inset-block: 0;
+	border-radius: 8px;
+	background: var(--tint);
+	box-shadow: inset 0 0 0 1.5px var(--tint-strong);
+	cursor: grab;
+	outline: none;
+	transition: box-shadow var(--fast) var(--ease-out);
+}
+.wave-selection:hover,
+.wave-editor[data-dragging] .wave-selection {
+	box-shadow: inset 0 0 0 1.5px
+		color-mix(in srgb, var(--text-primary) 35%, transparent);
+}
+.wave-editor[data-dragging="move"] .wave-selection {
+	cursor: grabbing;
+}
+.wave-selection:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.wave-selection[aria-disabled="true"] {
+	cursor: default;
+}
+.wave-badge {
+	position: absolute;
+	top: 4px;
+	left: 50%;
+	translate: -50% 0;
+	z-index: 1;
+	display: inline-flex;
+	overflow: hidden;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--color-card);
+	box-shadow: var(--hairline);
+	color: var(--color-foreground);
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+	pointer-events: none;
+	white-space: nowrap;
+}
+.wave-handle {
+	position: absolute;
+	z-index: 2;
+	inset-block: 0;
+	width: 18px;
+	cursor: ew-resize;
+	outline: none;
+}
+.wave-handle[data-edge="start"] {
+	left: -9px;
+}
+.wave-handle[data-edge="end"] {
+	right: -9px;
+}
+.wave-handle::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 6px;
+	height: 26px;
+	translate: -50% -50%;
+	border-radius: 3px;
+	background: var(--slider-thumb, var(--surface-elevated));
+	box-shadow:
+		var(--slider-thumb-shadow),
+		inset 0 0 0 1px var(--border-default);
+	transition:
+		height var(--fast) var(--ease-out),
+		width var(--fast) var(--ease-out);
+}
+.wave-handle:hover::after,
+.wave-editor[data-dragging="start"] .wave-handle[data-edge="start"]::after,
+.wave-editor[data-dragging="end"] .wave-handle[data-edge="end"]::after {
+	width: 7px;
+	height: 38px;
+}
+.wave-handle:focus-visible::after {
+	box-shadow:
+		0 0 0 2px var(--focus-ring),
+		var(--slider-thumb-shadow);
+}
+.wave-selection[aria-disabled="true"] .wave-handle {
+	cursor: default;
+}
+
+/* Player row: play · time · scope · mute — one 28px control height */
+.track-player {
+	--control: 28px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: var(--control);
+}
+.track-play {
+	position: relative;
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: var(--control);
+	height: var(--control);
+	border-radius: 50%;
+	color: var(--color-primary-foreground);
+	background: var(--color-primary);
+	cursor: pointer;
+	transition:
+		transform var(--fast) var(--ease-out),
+		opacity var(--fast) var(--ease-out);
+}
+.track-play:hover:enabled {
+	transform: scale(1.06);
+}
+.track-play:active:enabled {
+	transform: scale(0.94);
+}
+.track-play[data-playing]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: 1px solid var(--color-primary);
+	opacity: 0;
+	animation: ping-soft 2s var(--ease-out) infinite;
+}
+.track-clock {
+	flex: 1;
+	min-width: 0;
+	display: inline-flex;
+	gap: 4px;
+	font-size: 11.5px;
+	line-height: var(--control);
+	padding-left: 2px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-subtle);
+	white-space: nowrap;
+}
+.track-clock b {
+	font-weight: 500;
+	color: var(--color-foreground);
+}
+.track-volume {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: var(--control);
+	height: var(--control);
+	border-radius: 8px;
+	color: var(--color-muted);
+	cursor: pointer;
+	transition: background var(--fast) var(--ease-out);
+}
+.track-volume:hover:enabled {
+	background: var(--tint);
+	color: var(--color-foreground);
+}
+.track-play:disabled,
+.track-volume:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.segmented {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	height: var(--control);
+	box-sizing: border-box;
+	padding: 2px;
+	border-radius: 8px;
+	background: var(--tint);
+	white-space: nowrap;
+}
+.segmented button {
+	position: relative;
+	height: 100%;
+	padding: 0 10px;
+	border-radius: 6px;
+	font-size: 11.5px;
+	font-weight: 500;
+	color: var(--color-muted);
+	cursor: pointer;
+	transition: color var(--fast) var(--ease-out);
+}
+.segmented button > span:last-child {
+	position: relative;
+	z-index: 1;
+}
+.segmented button[aria-pressed="true"] {
+	color: var(--color-foreground);
+}
+.segmented button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.segmented-pill {
+	border-radius: 6px;
+}
+
+/* ───────── Composer ───────── */
+.prompt-box {
+	position: relative;
+	overflow: hidden;
+	border-radius: 14px;
+	background: var(--color-card);
+	box-shadow: var(--hairline);
+	transition:
+		box-shadow 0.25s var(--ease-out),
+		opacity 0.25s var(--ease-out);
+}
+.prompt-box:focus-within {
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--text-primary) 40%, transparent),
+		0 6px 24px color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.prompt-box[data-disabled] {
+	opacity: 0.6;
+}
+.prompt-box textarea {
+	display: block;
+	width: calc(100% - 16px);
+	height: 76px;
+	margin: 8px 8px 2px;
+	padding: 4px 5px;
+	resize: none;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: var(--msg-scrollbar) transparent;
+	outline: none;
+	background: transparent;
+	color: var(--color-foreground);
+	font-size: 13.5px;
+	line-height: 1.55;
+}
+.prompt-box textarea::placeholder {
+	color: var(--text-placeholder);
+	opacity: 1;
+}
+.prompt-progress {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 2px;
+	overflow: hidden;
+	pointer-events: none;
+}
+.prompt-progress::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 40%;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		var(--color-primary),
+		transparent
+	);
+	animation: sweep 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.prompt-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 8px 8px;
+}
+.prompt-count {
+	margin-left: auto;
+	color: var(--color-subtle);
+	font-size: 10.5px;
+	font-variant-numeric: tabular-nums;
+	opacity: 0;
+	transition: opacity var(--fast) var(--ease-out);
+}
+.prompt-box:focus-within .prompt-count {
+	opacity: 1;
+}
+.prompt-action {
+	display: inline-flex;
+	height: 30px;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	padding: 0 10px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-foreground);
+	border-radius: 8px;
+	background: var(--color-card);
+	box-shadow: var(--hairline);
+	cursor: pointer;
+	transition:
+		transform var(--fast) var(--ease-out),
+		background var(--fast) var(--ease-out),
+		opacity var(--fast) var(--ease-out);
+}
+.prompt-action:hover:enabled {
+	background: var(--tint);
+}
+.prompt-action:active:enabled {
+	transform: scale(0.96);
+}
+.prompt-action:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.prompt-action svg {
+	flex: none;
+}
+
+/* ───────── Toast ───────── */
+.toast-layer {
+	position: fixed;
+	z-index: 20;
+	inset: 10px 0 auto;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+.toast-layer[data-placement="stage"] {
+	position: absolute;
+	inset: 16px 0 auto;
+}
+.workbench-toast {
+	pointer-events: auto;
+	max-width: min(420px, calc(100vw - 28px));
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+	color: var(--color-foreground);
+	padding: 8px 8px 8px 12px;
+	box-shadow: var(--hairline), var(--shadow-soft);
+	backdrop-filter: blur(14px);
+	font-size: 12.5px;
+}
+.workbench-toast[data-kind="error"] {
+	color: var(--error-fg);
+	background: var(--error-bg);
+	box-shadow:
+		0 0 0 0.5px var(--error-border),
+		var(--shadow-soft);
+}
+.workbench-toast[data-kind="success"] > svg {
+	color: var(--color-success);
+}
+.workbench-toast svg {
+	flex: none;
+}
+.workbench-toast button {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+	cursor: pointer;
+	opacity: 0.7;
+}
+.workbench-toast button:hover {
+	opacity: 1;
+	background: var(--tint);
+}
+
+/* ───────── Keyframes ───────── */
+@keyframes sweep {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(360%);
+	}
+}
+@keyframes ping {
+	0% {
+		transform: scale(1);
+		opacity: 0.6;
+	}
+	80%,
+	100% {
+		transform: scale(1.9);
+		opacity: 0;
+	}
+}
+@keyframes ping-soft {
+	0% {
+		transform: scale(1);
+		opacity: 0.35;
+	}
+	70%,
+	100% {
+		transform: scale(1.45);
+		opacity: 0;
+	}
+}
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+@media (max-height: 520px) {
+	.studio {
+		gap: 8px;
+		padding-block: 8px;
+	}
+	.prompt-box textarea {
+		height: 52px;
+	}
+}
